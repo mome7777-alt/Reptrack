@@ -1,7 +1,7 @@
 {
-  "name": "RepTrack V5 — Fitness dnevnik",
-  "short_name": "RepTrack V5",
-  "description": "Privatni dnevnik treninga, biblioteka vežbi i Full Body A/B/C programa.",
+  "name": "RepTrack — Fitness dnevnik",
+  "short_name": "RepTrack",
+  "description": "Privatni dnevnik treninga, 68 vežbi, Full Body A/B/C programi, istorija i progres.",
   "lang": "sr-Latn",
   "start_url": "./",
   "scope": "./",
