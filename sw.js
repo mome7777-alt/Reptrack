@@ -1,4 +1,4 @@
-const CACHE = 'reptrack-v11-nova-68-webp-2026-12-08';
+const CACHE = 'reptrack-v12-bulgarian-photo-test';
 const FILES = ['./', './index.html', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)).then(() => self.skipWaiting()));
