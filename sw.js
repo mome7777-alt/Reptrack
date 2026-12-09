@@ -1,4 +1,4 @@
-const CACHE = 'reptrack-v27-delete-reorder-exercises';
+const CACHE = 'reptrack-v28-delete-training-plans';
 const FILES = ['./', './index.html', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)).then(() => self.skipWaiting()));
