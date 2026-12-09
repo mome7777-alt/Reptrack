@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="./icon-192.png">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <meta name="description" content="Privatni dnevnik treninga bez naloga, reklama i pretplate.">
-  <title>RepTrack V21 — Nove fotografije</title>
+  <title>RepTrack V27 — Brisanje i redosled vežbi</title>
   <style>
 :root{
   --bg:#0b0d10;--surface:#13171c;--surface-2:#1a2027;--line:#29313a;
@@ -78,7 +78,7 @@
       top:18px!important;right:18px!important;background:rgba(31,52,65,.88)!important;
       color:#fff!important;z-index:2!important;
     }
-    .exercise-heading{padding:13px 16px 0;background:#fff}
+    .exercise-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 16px 0;background:#fff}
     .exercise-heading h3{margin:0;font-size:21px;line-height:1.25;color:var(--text)}
     .exercise-body{background:#fff!important}
     .prescription{background:#f0f8e8!important;border-color:#d8edc7!important;color:#548c25!important}
@@ -392,7 +392,7 @@
         <img class="exercise-photo" src="${esc(imageFor(ex))}" alt="Prikaz vežbe: ${esc(ex.name)}" loading="lazy" decoding="async">
         <span class="muscle">${esc(muscleSr[ex.muscle]||ex.muscle)}</span>
       </div>
-      <div class="exercise-heading"><h3>${esc(ex.name)}</h3></div>
+      <div class="exercise-heading"><h3>${esc(ex.name)}</h3><label style="display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12px;white-space:nowrap">Redosled <select data-exercise-position="${esc(ex.id)}" aria-label="Promeni redosled vežbe" style="width:66px;padding:7px 5px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);color:var(--text)">${active.exerciseIds.map((id,i)=>`<option value="${i+1}" ${id===ex.id?'selected':''}>${i+1}.</option>`).join('')}</select></label></div>
       <div class="exercise-body">${ex.sets?`<div class="prescription"><b>Plan: ${ex.sets} serije × ${esc(ex.reps)}</b><span>⏱ Pauza ${esc(ex.rest)}</span></div><div class="technique"><b>Kako se izvodi</b><p>${esc(ex.how||'Izvodi pokret kontrolisano i bez zamaha.')}</p><small>💡 ${esc(ex.tips||'Zadrži pravilnu tehniku tokom svih ponavljanja.')}</small></div>`:''}<div class="previous"><div class="previous-label"><span>Prošli put</span><span>${previous.length?shortDate(workoutsForExercise(ex.id)[0].date):'Nema rezultata'}</span></div>${previous.length?`<div class="set-chips">${previous.map(s=>`<span class="set-chip">${s.weight} kg × ${s.reps}</span>`).join('')}</div>`:'<div style="color:var(--muted);font-size:12px;margin-top:8px">Ovo će biti tvoj početni rezultat.</div>'}</div>
       <div class="field-labels"><span>Set</span><span>KG</span><span></span><span>Reps</span><span></span></div>
       ${Array.from({length:rows},(_,i)=>renderSetRow(ex.id,i+1,saved.find(s=>s.setNumber===i+1))).join('')}<div class="exercise-actions"><button class="secondary" data-add-set="${ex.id}">＋ Dodaj set</button><button class="ghost" data-copy-last="${ex.id}" ${previous.length?'':'disabled'}>Kopiraj prošli</button></div></div>
@@ -483,7 +483,7 @@
   function historyModal(id){
     const w=state.workouts.find(x=>x.id===id); if(!w)return;
     const groups=w.exerciseIds.map(exId=>({ex:exercise(exId),sets:setsFor(w,exId)})).filter(x=>x.ex&&x.sets.length);
-    openModal(`<div class="modal-head"><div><span class="eyebrow">${localDate(w.date)}</span><h2>${esc(w.name)}</h2></div><button data-close>×</button></div><div class="stats"><div class="stat"><b>${w.sets.length}</b><span>serija</span></div><div class="stat"><b>${volume(w.sets)}</b><span>kg volumen</span></div><div class="stat"><b>${groups.length}</b><span>vežbi</span></div></div><div class="section-head"><h2>Rezultati</h2></div>${groups.map(g=>`<div class="previous"><div class="previous-label"><span>${esc(g.ex.name)}</span><span>${muscleSr[g.ex.muscle]||g.ex.muscle}</span></div><div class="set-chips">${g.sets.map(s=>`<span class="set-chip">${s.weight} kg × ${s.reps}</span>`).join('')}</div></div>`).join('')}`);
+    openModal(`<div class="modal-head"><div><span class="eyebrow">${localDate(w.date)}</span><h2>${esc(w.name)}</h2></div><button data-close>×</button></div><div class="stats"><div class="stat"><b>${w.sets.length}</b><span>serija</span></div><div class="stat"><b>${volume(w.sets)}</b><span>kg volumen</span></div><div class="stat"><b>${groups.length}</b><span>vežbi</span></div></div><div class="section-head"><h2>Rezultati</h2></div>${groups.map(g=>`<div class="previous"><div class="previous-label"><span>${esc(g.ex.name)}</span><span>${muscleSr[g.ex.muscle]||g.ex.muscle}</span></div><div class="set-chips">${g.sets.map(s=>`<span class="set-chip">${s.weight} kg × ${s.reps}</span>`).join('')}</div></div>`).join('')}<button class="ghost full mt" data-delete-workout="${esc(w.id)}" style="color:var(--red);border:1px solid var(--line)">🗑 Obriši ovaj trening</button>`);
   }
 
   function openModal(html){ modalRoot.innerHTML=`<div class="modal-wrap"><div class="modal">${html}</div></div>`; }
@@ -512,6 +512,7 @@
 
   document.addEventListener('click', async e=>{
     const nav=e.target.closest('[data-nav]'); if(nav){navigate(nav.dataset.nav);return;}
+    const deleteWorkout=e.target.closest('[data-delete-workout]'); if(deleteWorkout){const id=deleteWorkout.dataset.deleteWorkout;const w=state.workouts.find(x=>x.id===id);if(!w)return;if(confirm(`Obrisati trening "${w.name}" od ${localDate(w.date)}? Ova radnja briše i sve zabeležene serije tog treninga.`)){state.workouts=state.workouts.filter(x=>x.id!==id);save();closeModal();render();toast('Trening je obrisan');}return;}
     const template=e.target.closest('[data-template]'); if(template){selectedTemplate=template.dataset.template;renderTemplatePicker();return;}
     if(e.target.closest('#startSelected')){startWorkout();return;}
     if(e.target.closest('#editSelectedTemplate')){templateExercisePickerModal();return;}
@@ -547,6 +548,10 @@
     }
   });
 
+  document.addEventListener('change', e=>{
+    const position=e.target.closest('[data-exercise-position]');
+    if(position){const w=activeWorkout();if(!w)return;const id=position.dataset.exercisePosition;const from=w.exerciseIds.indexOf(id);const to=Number(position.value)-1;if(from<0||to<0||to>=w.exerciseIds.length)return;const [moved]=w.exerciseIds.splice(from,1);w.exerciseIds.splice(to,0,moved);save();renderWorkout();toast('Redosled vežbi je sačuvan');}
+  });
   document.addEventListener('input', e=>{if(e.target.id==='librarySearch')filterLibrary();if(e.target.id==='templateLibrarySearch')filterTemplateLibrary();});
   document.addEventListener('change', e=>{if(e.target.id==='libraryEquipment')filterLibrary();if(e.target.id==='templateLibraryEquipment')filterTemplateLibrary();
     if(e.target.id==='importFile'&&e.target.files[0]){
